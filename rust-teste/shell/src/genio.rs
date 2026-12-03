@@ -30,7 +30,7 @@ use comum::*;
 use crate::{anim, apps, dock, liquid, log, mesa, revelar, shell, ui};
 
 const MAX_STRIPS: i32 = 120; // uma faixa a cada ~5 px de janela: a curva do funil sem degraus
-const DURATION: f32 = 0.58; // s, com a curva padrão do Mac (era 0,42: rápido demais)
+const DURATION: f32 = 0.52; // s, ritmo equilibrado do efeito Gênio no macOS
 const WM_GN_FRAME: u32 = WM_APP + 90;
 const WM_GN_MEDIA: u32 = WM_APP + 91;
 const MAX_LEVELS: usize = 6;
@@ -181,21 +181,35 @@ fn end_common() {
     apps::refresh();
     dock::update(); // a miniatura entra (ou sai) do Dock só agora
 }
+/// curva S senoidal profunda (gargalo de garrafa do Gênio no macOS): larga no topo, aperta fundo perto do Dock
+fn genie_scurve(u: f32) -> f32 {
+    let us = clamp01(u).powf(1.22);
+    0.5 - 0.5 * (std::f32::consts::PI * us).cos()
+}
 /// onde fica a faixa [v0, v1] da janela (v = 0 no alto, 1 no pé) no instante p (0 = janela na tela, 1 = no Dock)
 fn strip_at(p: f32, v0: f32, v1: f32) -> (f32, f32, f32, f32) {
     let a = &s().a;
     let (w_, sl) = (a.win, a.slot);
     let (wh, sh) = ((w_.bottom - w_.top) as f32, (sl.bottom - sl.top) as f32);
-    let down = sl.top as f32 - w_.top as f32;
-    let funnel = smooth(0.0, 0.35, p);
+    // Fase 1 (0..0.42): as laterais curvam fundo em S em direção ao ícone do Dock enquanto o topo ainda segura
+    let f_t = clamp01(p / 0.42);
+    let funnel = 0.5 - 0.5 * (std::f32::consts::PI * f_t).cos();
+    // Fase 2: o pé entra cedo (0.06..0.80) e o topo espera o funil abrir (0.34..1.00), escorrendo com aceleração
     let ypos = |v: f32| {
-        let k = smooth(0.05 + (1.0 - v) * 0.35, 1.0, p);
-        w_.top as f32 + v * wh + ((sl.top as f32 + v * sh) - (w_.top as f32 + v * wh)) * k
+        let start = 0.34 * (1.0 - v) + 0.06 * v;
+        let end = 1.00 * (1.0 - v) + 0.80 * v;
+        let u = clamp01((p - start) / (end - start));
+        let k = anim::bezier(u, 0.32, 0.0, 0.22, 1.0);
+        let y0 = w_.top as f32 + v * wh;
+        let y1 = sl.top as f32 + v * sh;
+        y0 + (y1 - y0) * k
     };
     let (ya, yb) = (ypos(v0), ypos(v1));
     let ym = (ya + yb) / 2.0;
-    let cc = if down > 1.0 { smooth(w_.top as f32, sl.top as f32, ym) } else { 1.0 };
-    let k = cc * funnel;
+    let y_top = w_.top as f32;
+    let y_bot = (sl.top as f32).max(y_top + 40.0);
+    let u_y = clamp01((ym - y_top) / (y_bot - y_top));
+    let k = genie_scurve(u_y) * funnel;
     (w_.left as f32 + (sl.left - w_.left) as f32 * k, w_.right as f32 + (sl.right - w_.right) as f32 * k, ya, yb)
 }
 
@@ -595,7 +609,7 @@ fn comp_start(h: HWND) -> bool {
         let _ = SetWindowPos(cm.wnd, HWND_TOPMOST, ovr.left, ovr.top, ovr.right - ovr.left, ovr.bottom - ovr.top, SWP_NOACTIVATE);
     }
     let d = DURATION;
-    const K: usize = 20; // pontos por curva (Hermite entre eles)
+    const K: usize = 28; // pontos por curva (Hermite entre eles: curva S profunda sem quebras)
     let mut total = 0;
     let restore = st.a.restore;
     let ovr = st.ov_rect;
@@ -626,7 +640,7 @@ fn comp_start(h: HWND) -> bool {
                 let (mut fades, mut fades2, mut low) = (false, false, false);
                 for k in 0..K {
                     let t = k as f32 / (K - 1) as f32;
-                    let pp = if restore { 1.0 - anim::ease(t) } else { anim::ease(t) };
+                    let pp = if restore { 1.0 - t } else { t };
                     let (mut l0, mut r0, ya, _) = strip_at(pp, v0, v0);
                     let (mut l1, mut r1, yb, _) = strip_at(pp, v1, v1);
                     l0 -= ovr.left as f32;
@@ -714,8 +728,8 @@ fn comp_start(h: HWND) -> bool {
         let op: Vec<f32> = (0..K)
             .map(|k| {
                 let t = k as f32 / (K - 1) as f32;
-                let pp = if restore { 1.0 - anim::ease(t) } else { anim::ease(t) };
-                1.0 - smooth(0.75, 1.0, pp)
+                let pp = if restore { 1.0 - t } else { t };
+                1.0 - smooth(0.88, 1.0, pp)
             })
             .collect();
         if let Some(ao) = curve(&op, d) {
@@ -851,7 +865,7 @@ fn frame() {
         return;
     }
     let t = (((anim::now() - st.a.t0) / 1000.0) as f32 / DURATION).min(1.0);
-    let p = if st.a.restore { 1.0 - anim::ease(t) } else { anim::ease(t) }; // 0 = janela na tela, 1 = no Dock
+    let p = if st.a.restore { 1.0 - t } else { t }; // 0 = janela na tela, 1 = no Dock
     if st.a.restore && t >= 0.4 {
         real_back(); // volta cedo, escondida: tem tempo de redesenhar
     }
@@ -866,7 +880,7 @@ fn frame() {
             rcSource: RECT { left: st.a.src.left, top: st.a.src.top + (v0 * shs as f32).round() as i32, right: st.a.src.right, bottom: st.a.src.top + (v1 * shs as f32).round() as i32 },
             rcDestination: RECT { left: l.round() as i32 - ovr.left, top: ya.floor() as i32 - ovr.top, right: r.round() as i32 - ovr.left, bottom: yb.ceil() as i32 - ovr.top },
             fVisible: (yb - ya >= 0.2 && r - l >= 1.0).into(),
-            opacity: (255.0 * (1.0 - smooth(0.75, 1.0, p))).round() as u8, // some de todo ao entrar no Dock
+            opacity: (255.0 * (1.0 - smooth(0.88, 1.0, p))).round() as u8, // some de todo ao entrar no Dock
             fSourceClientAreaOnly: false.into(),
             ..Default::default()
         };
