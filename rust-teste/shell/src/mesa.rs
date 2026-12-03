@@ -3399,6 +3399,9 @@ fn show_desktop_toggle() {
         if !st.shown.iter().any(|h| IsWindow(*h).as_bool() && IsIconic(*h).as_bool()) {
             st.shown.clear();
         }
+        if st.shown.is_empty() && crate::revelar::toggle() {
+            return;
+        }
         if !st.shown.is_empty() {
             // devolve de trás para a frente: a que estava na frente termina na frente
             for h in st.shown.iter().rev() {
@@ -3454,6 +3457,7 @@ fn show_desktop_toggle() {
             let _ = ShowWindowAsync(h, SW_MINIMIZE);
             TRUE
         }
+        crate::genio::pause(1200); // todas de uma vez, sem o gênio (várias animações juntas travavam com Win+D repetido)
         let _ = EnumWindows(Some(cb), LPARAM(0));
     }
 }
