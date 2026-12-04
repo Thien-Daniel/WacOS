@@ -139,6 +139,7 @@
 { L"Acessório", L"Accessory" },
 { L"Mascote", L"Mascot" },
 { L"Normal", L"Normal" },
+{ L"Médio", L"Medium" },
 { L"Tamanho ao abrir", L"Size when open" },
 { L"Grande (painel com barra lateral)", L"Large (panel with a sidebar)" },
 { L"Branco", L"White" },
