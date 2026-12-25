@@ -1650,12 +1650,25 @@ pub fn bateria_mudou() {
     }
 }
 // ---------------------------------------------------------------- bateria
-fn ler_bateria() -> (i32, bool) {
+fn ler_bateria() -> (i32, bool, bool) {
     let mut sp = SYSTEM_POWER_STATUS::default();
     if unsafe { GetSystemPowerStatus(&mut sp) }.is_err() || sp.BatteryLifePercent > 100 {
-        return (100, true);
+        return (100, true, false);
     }
-    (sp.BatteryLifePercent as i32, sp.ACLineStatus == 1)
+    (sp.BatteryLifePercent as i32, sp.ACLineStatus == 1, sp.SystemStatusFlag == 1)
+}
+fn cor_bateria(pct: i32, carregando: bool, economia: bool, dark: bool) -> Cor {
+    if economia {
+        if dark { c(1.0, 0.83, 0.04, 1.0) } else { c(0.76, 0.52, 0.0, 1.0) }
+    } else if pct < 30 && !carregando {
+        if dark { c(1.0, 0.27, 0.23, 1.0) } else { c(0.84, 0.14, 0.11, 1.0) }
+    } else if carregando && pct < 95 {
+        if dark { c(0.19, 0.82, 0.35, 1.0) } else { c(0.11, 0.58, 0.24, 1.0) }
+    } else if dark {
+        WHITE
+    } else {
+        c(0.0, 0.0, 0.0, 0.88)
+    }
 }
 unsafe fn desenha_arco(dc: &Dc, br: &Br, caps: Option<&ID2D1StrokeStyle>, cx: f32, cy: f32, r: f32, frac: f32, esp: f32) {
     let sweep = frac.clamp(0.0, 1.0) * 354.0;
@@ -1681,16 +1694,10 @@ unsafe fn desenha_arco(dc: &Dc, br: &Br, caps: Option<&ID2D1StrokeStyle>, cx: f3
 }
 /// pequeno (170 × 170 pt): anel de carga com laptop no centro e porcentagem grande embaixo
 unsafe fn paint_battery(dc: &Dc, br: &Br, caps: Option<&ID2D1StrokeStyle>, w_: f32, _h: f32, dark: bool) {
-    let (pct, carregando) = ler_bateria();
+    let (pct, carregando, economia) = ler_bateria();
     let ink = if dark { WHITE } else { c(0.0, 0.0, 0.0, 0.88) };
     let track = if dark { c(1.0, 1.0, 1.0, 0.16) } else { c(0.0, 0.0, 0.0, 0.12) };
-    let ring_col = if pct <= 20 && !carregando {
-        c(1.0, 0.27, 0.23, 1.0)
-    } else if carregando && pct < 95 {
-        c(0.19, 0.82, 0.35, 1.0)
-    } else {
-        ink
-    };
+    let ring_col = cor_bateria(pct, carregando, economia, dark);
     let (cx, cy, r, esp) = (56.0f32, 56.0f32, 34.0f32, 7.5f32);
     br.SetColor(&track);
     dc.DrawEllipse(&ell(pt(cx, cy), r, r), br, esp, None);
@@ -3358,6 +3365,14 @@ mod testes {
         assert!(!tem_tamanho(Kind::Battery, 'g'));
         assert!(ID_WIDGET > ID_CIDADE + 100);
         assert!(!(20..=22).any(|id| (ID_WIDGET..(ID_WIDGET + lista().len() as i32)).contains(&id)));
+        let saver = cor_bateria(80, false, true, true);
+        assert!(saver.r > 0.9 && saver.g > 0.8 && saver.b < 0.1);
+        let low = cor_bateria(29, false, false, true);
+        assert!(low.r > 0.9 && low.g < 0.35);
+        let norm = cor_bateria(30, false, false, true);
+        assert!(norm.r == WHITE.r && norm.g == WHITE.g && norm.b == WHITE.b);
+        let chg = cor_bateria(50, true, false, true);
+        assert!(chg.g > 0.7 && chg.r < 0.3);
         // médio na coluna 1 da direita, linha 3: o canto oposto fica parado
         let c_ = |esq, topo| Canto { esq, topo, tam: 'm', w: 361.0, h: 170.0, rc: 1, row: 3 };
         assert_eq!(casa_do_canto(&c_(false, false), 'p'), (2, 3));
