@@ -295,7 +295,7 @@ fn pergunta(q: &str, num: i32, proprio: Option<&str>) -> (String, bool) {
             modelo = m;
         }
     }
-    let sistema = if let Some(p) = proprio { p.to_string() } else { sr::com_instrucoes(&format!("You are Siri inside WacOS, a macOS-style desktop for Windows. Answer briefly and clearly, in the same language as the question. Use plain text, without Markdown. {}", contexto())) };
+    let sistema = if let Some(p) = proprio { p.to_string() } else { sr::com_instrucoes(&format!("You are Siri inside WacOS, a macOS-style desktop for Windows. Answer briefly and clearly, in the same language as the question. Use plain text, without Markdown.{} {}", crate::ilha::siri_comandos_prompt(), contexto())) };
     let cab = sr::cabecalhos(pv, &chave);
     drop(chave);
     // a IA da Ilha no modo agente com um serviço por chave (GitLab #2): a conversa com a ferramenta do PowerShell
@@ -1049,10 +1049,17 @@ unsafe extern "system" fn proc_(h: HWND, m: u32, w_: WPARAM, l: LPARAM) -> LRESU
     let st = s();
     match m {
         WM_SIRI_FIM => {
-            let r = Box::from_raw(l.0 as *mut (String, bool));
+            let r = Box::from_raw(l.0 as *mut (String, bool, Vec<(String, String)>));
             if w_.0 as i32 == NUM.load(Ordering::SeqCst) && st.open {
-                st.erro = r.1;
-                st.a = r.0;
+                let (mut texto, erro, acoes) = *r;
+                if !erro && !acoes.is_empty() {
+                    let feito = crate::ilha::siri_executa_acoes(acoes);
+                    if texto.trim().is_empty() && !feito.is_empty() {
+                        texto = feito;
+                    }
+                }
+                st.erro = erro;
+                st.a = texto;
                 st.busy = false;
                 st.scroll = 0.0;
                 st.answer_at = anim::now();
@@ -1452,8 +1459,9 @@ pub fn perguntar_com(q: &str, teste: bool) {
         unsafe {
             let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
         }
-        let r = pergunta(&q, num, None);
-        let b = Box::into_raw(Box::new(r));
+        let (texto, erro) = pergunta(&q, num, None);
+        let (texto, acoes) = if erro { (texto, Vec::new()) } else { crate::ilha::siri_separa_acoes(texto) };
+        let b = Box::into_raw(Box::new((texto, erro, acoes)));
         unsafe {
             if PostMessageW(HWND(to as *mut _), WM_SIRI_FIM, WPARAM(num as usize), LPARAM(b as isize)).is_err() {
                 drop(Box::from_raw(b)); // janela já fechada: não vaza

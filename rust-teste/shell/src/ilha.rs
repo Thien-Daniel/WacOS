@@ -4014,6 +4014,30 @@ fn ia_executa(f: &IaFim) -> String {
     }
     feito
 }
+pub(crate) fn siri_comandos_prompt() -> String {
+    " You can act on this PC. When the user asks for one of these actions, write each command on its own line at the very beginning of your reply, exactly in this form, and then the short confirmation:\n\
+     @open <app name>\n\
+     @web <https URL>\n\
+     @search <words>\n\
+     @music play | pause | next | previous | search <song or artist>\n\
+     @volume <0-100> | up | down | mute | unmute\n\
+     @timer <minutes> (decimals allowed, e.g. 0.5 for 30 seconds)\n\
+     @folder documents|downloads|desktop|pictures|music|videos|home\n\
+     @system lock|sleep|screenshot|dark|light\n\
+     @close <open app name> | @copy <text>\n\
+     Use only these commands and never claim you started a timer or performed an action without emitting its @ command line."
+        .to_string()
+}
+pub(crate) fn siri_separa_acoes(texto: String) -> (String, Vec<(String, String)>) {
+    let mut f = IaFim { texto, bruto: String::new(), erro: false, acoes: Vec::new() };
+    ia_separa(&mut f);
+    f.acoes.retain(|(c, _)| matches!(c.as_str(), "open" | "open?" | "web" | "search" | "music" | "volume" | "timer" | "folder" | "system" | "close" | "copy"));
+    (f.texto, f.acoes)
+}
+pub(crate) fn siri_executa_acoes(acoes: Vec<(String, String)>) -> String {
+    let f = IaFim { texto: String::new(), bruto: String::new(), erro: false, acoes };
+    ia_executa(&f)
+}
 fn ia_pergunta(q: String) {
     if (CONTINUO.load(Ordering::SeqCst) || px().liga) && e_pedido_de_parar(&q) {
         log!("ilha: conversa encerrada pela pessoa");
