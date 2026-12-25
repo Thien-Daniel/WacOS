@@ -2667,10 +2667,11 @@ fn click(i: usize) {
 }
 /// Relógio Digital > Formato da Hora (widget.digital.formato); vazio: o da barra de menus
 const FORMATOS: [(&str, &str); 3] = [("Automático", ""), ("12 horas", "12"), ("24 horas", "24")];
+const ID_WIDGET: i32 = 1000;
 /// wd nulo: "Editar Widgets…" da mesa (só ligar/desligar e organizar)
 fn menu(wd: Option<usize>, p: POINT) {
     let st = s();
-    let mut items: Vec<ctxmenu::Item> = st.w.iter().enumerate().map(|(i, w)| ctxmenu::Item { label: tr(w.name), id: 10 + i as i32, checked: w.on, ..Default::default() }).collect();
+    let mut items: Vec<ctxmenu::Item> = st.w.iter().enumerate().map(|(i, w)| ctxmenu::Item { label: tr(w.name), id: ID_WIDGET + i as i32, checked: w.on, ..Default::default() }).collect();
     items.push(ctxmenu::Item::sep());
     let mut cidades_menu: Vec<String> = Vec::new();
     // Tempo e Nascer do Sol: o local é o "Meu Local" do app Tempo; daqui abre o Tempo já na busca
@@ -2752,8 +2753,8 @@ fn menu(wd: Option<usize>, p: POINT) {
                 position(i, true, true);
             }
         }
-    } else if id >= 10 && ((id - 10) as usize) < st.w.len() {
-        let i = (id - 10) as usize;
+    } else if id >= ID_WIDGET && ((id - ID_WIDGET) as usize) < st.w.len() {
+        let i = (id - ID_WIDGET) as usize;
         let on = !st.w[i].on;
         show(i, on);
         shell::set_setting(&format!("widget.{}.on", st.w[i].id), if on { "1" } else { "0" });
@@ -3355,6 +3356,8 @@ mod testes {
         assert!(tem_tamanho(Kind::Battery, 'p'));
         assert!(!tem_tamanho(Kind::Battery, 'm'));
         assert!(!tem_tamanho(Kind::Battery, 'g'));
+        assert!(ID_WIDGET > ID_CIDADE + 100);
+        assert!(!(20..=22).any(|id| (ID_WIDGET..(ID_WIDGET + lista().len() as i32)).contains(&id)));
         // médio na coluna 1 da direita, linha 3: o canto oposto fica parado
         let c_ = |esq, topo| Canto { esq, topo, tam: 'm', w: 361.0, h: 170.0, rc: 1, row: 3 };
         assert_eq!(casa_do_canto(&c_(false, false), 'p'), (2, 3));
