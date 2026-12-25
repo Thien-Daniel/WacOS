@@ -229,12 +229,18 @@ unsafe fn paint_on(dc: &ID2D1DeviceContext, fade: f32) {
         return;
     }
     let left = DWRITE_TEXT_ALIGNMENT_LEADING;
-    // 1ª linha: "Bateria" em negrito e a porcentagem à direita, em cinza (como no Mac)
-    text(dc, &br, &tr("Bateria"), rf(PAD, 10.0, mw - 70.0, 32.0), &ui::format(13.5, DWRITE_FONT_WEIGHT_BOLD, false, left), p.text);
-    text(dc, &br, &format!("{}%", st.pct), rf(mw - 90.0, 10.0, mw - PAD, 32.0), &ui::format(13.0, DWRITE_FONT_WEIGHT_NORMAL, false, DWRITE_TEXT_ALIGNMENT_TRAILING), p.text2);
-    // 2ª linha: a fonte de energia
+    // 1ª linha: "Bateria" em negrito e 2ª linha: fonte de energia (à esquerda, sem encostar na porcentagem grande)
+    text(dc, &br, &tr("Bateria"), rf(PAD, 10.0, mw - 104.0, 31.0), &ui::format(13.5, DWRITE_FONT_WEIGHT_BOLD, false, left), p.text);
     let fonte = tr(if st.carregador { "Fonte de Energia: Carregador" } else { "Fonte de Energia: Bateria" });
-    text(dc, &br, &fonte, rf(PAD, 32.0, mw - PAD, 50.0), &ui::format(13.0, DWRITE_FONT_WEIGHT_NORMAL, false, left), p.text2);
+    text(dc, &br, &fonte, rf(PAD, 31.0, mw - 104.0, 50.0), &ui::format(12.5, DWRITE_FONT_WEIGHT_NORMAL, false, left), p.text2);
+    // porcentagem grande à direita, abrangendo título e fonte de energia (com o "%" menor e alinhado pela base)
+    let pct_s = format!("{}%", st.pct.clamp(0, 100));
+    let tf_pct = ui::format(29.0, DWRITE_FONT_WEIGHT_LIGHT, false, DWRITE_TEXT_ALIGNMENT_TRAILING);
+    if let Ok(lay) = ui::dw().CreateTextLayout(&w(&pct_s), &tf_pct, 96.0, 44.0) {
+        let _ = lay.SetFontSize(19.0, DWRITE_TEXT_RANGE { startPosition: (pct_s.len() - 1) as u32, length: 1 });
+        br.SetColor(&p.text);
+        dc.DrawTextLayout(pt(mw - PAD - 96.0, 6.0), &lay, &br, D2D1_DRAW_TEXT_OPTIONS_CLIP);
+    }
     // rodapé: Ajustes de Bateria…
     let y = TOPO_H;
     br.SetColor(&p.sep);
