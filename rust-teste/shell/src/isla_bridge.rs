@@ -221,7 +221,20 @@ fn handle_cmd(cmd: Cmd, st: &mut WorkerState) {
                 st.activities.insert(p.key, id);
             } else if resp.contains(r#""status":"error""#) && resp.contains("unauthorized") {
                 st.token.clear();
+                st.activities.clear();
+                st.last_register = None;
                 shell::set_setting("ilha_isla_token", "");
+                if ensure_registered(st) {
+                    let retry_body = build_push_json(&st.token, None, &p);
+                    if let Some(retry_resp) = post_ipc(&retry_body) {
+                        ISLA_ALIVE.store(true, Ordering::Relaxed);
+                        if let Some(id) = json_str_field(&retry_resp, "activity_id") {
+                            st.activities.insert(p.key, id);
+                        }
+                    } else {
+                        ISLA_ALIVE.store(false, Ordering::Relaxed);
+                    }
+                }
             }
         }
         Cmd::Dismiss(key) => {
