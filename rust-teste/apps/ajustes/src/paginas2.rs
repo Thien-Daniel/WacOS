@@ -700,7 +700,7 @@ pub fn ilha_dinamica() -> Page {
         ilha.push(toggle("Mostrar o Claude na ilha", is1("ilha_claude", "0"), flag_set_rb("ilha_claude"), "Enquanto o Claude Code (no terminal ou no app Claude) trabalha, a ilha mostra a estrela do Claude girando. Aberta, a aba Claude mostra os tokens da sessão, da janela de 5 horas e do dia, com o custo estimado pelo preço da API. Só lê os arquivos do Claude Code neste PC; nada sai daqui."));
         ilha.push(toggle("Mascote na ilha", is1("ilha_mascote", "0"), flag_set_rb("ilha_mascote"), "Um bichinho que mora na ilha: pisca e olha em volta quando ela está parada e, com o assistente de voz, ouve, pensa e fala junto com a resposta."));
         if estilo_isla {
-            ilha.push(note("O WacOS oculta a própria Ilha Dinâmica e envia timers, downloads, Siri/IA e notificações para o iSla via IPC local (127.0.0.1:47821, protocolo aberto MIT)."));
+            ilha.push(note("O WacOS oculta a própria Ilha Dinâmica e envia timers, downloads, Siri/IA e notificações para o iSla via IPC local (127.0.0.1:47821, protocolo aberto MIT). Com o WacOS, o iSla abre os apps nativos do WacOS e funciona só localmente; na versão independente do repositório, o iSla usa seus próprios mini-apps, fontes de clima e sincronização Google."));
         } else {
             ilha.push(toggle("Integrar com iSla (Live Activities)", is1("ilha_isla_ponte", "0"), flag_set_rb("ilha_isla_ponte"), "Envia timers, downloads e notificações da ilha para o iSla via IPC local (127.0.0.1:47821, protocolo aberto MIT). Desligado por padrão."));
             if setting("ilha_isla_ponte", "0") == "1" {
