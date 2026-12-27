@@ -90,6 +90,12 @@ static WND: AtomicIsize = AtomicIsize::new(0);
 fn is_desktop_window(h: HWND) -> bool {
     mesa::is_desk_class(&shell::class_name(unsafe { GetAncestor(h, GA_ROOT) }))
 }
+fn is_widget_class(c: &str) -> bool {
+    c == "ShellWidget" || c == "ShellWidgetFundo"
+}
+fn rects_overlap(a: RECT, b: RECT) -> bool {
+    a.right > b.left && a.left < b.right && a.bottom > b.top && a.top < b.bottom
+}
 /// o gancho só anota o ponto e passa adiante (WindowFromPoint aqui travava o mouse do PC com o app ocupado, 20/11/2026)
 unsafe extern "system" fn mouse_hook(code: i32, w_: WPARAM, l: LPARAM) -> LRESULT {
     if w_.0 == WM_LBUTTONDOWN as usize || w_.0 == WM_RBUTTONDOWN as usize || w_.0 == WM_MBUTTONDOWN as usize {
@@ -378,17 +384,27 @@ fn show_overlay(k: f32) {
         // ao sumir) e saía sem o vídeo (a janela dele é uma swap chain), deixando à mostra o papel de parede antigo do
         // Explorador (Progman/WorkerW) que fica embaixo: o Win+D e o clique na mesa piscavam a imagem antiga
         let vivo = crate::papel_din::mostrando();
-        // a mesa: as janelas da área de trabalho, de baixo para cima
+        // a mesa e os widgets visíveis neste monitor, de baixo para cima (widgets sempre acima da mesa)
         let mut desk = Vec::new();
+        let mut wgs = Vec::new();
         let mut h = GetTopWindow(None).unwrap_or_default();
         while !h.0.is_null() {
-            let c = shell::class_name(h);
-            if mesa::is_desk_class(&c) && IsWindowVisible(h).as_bool() && (!vivo || c == "SequoiaMesa" || crate::papel_din::e_classe(&c)) {
-                desk.push(h);
+            if IsWindowVisible(h).as_bool() {
+                let c = shell::class_name(h);
+                if mesa::is_desk_class(&c) && (!vivo || c == "SequoiaMesa" || crate::papel_din::e_classe(&c)) {
+                    desk.push(h);
+                } else if is_widget_class(&c) {
+                    let mut wr = RECT::default();
+                    if GetWindowRect(h, &mut wr).is_ok() && rects_overlap(wr, o) {
+                        wgs.push(h);
+                    }
+                }
             }
             h = GetWindow(h, GW_HWNDNEXT).unwrap_or_default();
         }
         desk.reverse();
+        wgs.reverse();
+        desk.extend(wgs);
         *COMP_ON.get() = !vivo && shell::setting("revelar_motor", "composicao") == "composicao" && comp_init() && comp_show(&desk, k);
         if *COMP_ON.get() {
             let _ = ShowWindow(st.ov, SW_SHOWNOACTIVATE);
@@ -428,6 +444,7 @@ fn show_overlay(k: f32) {
     shell::devolve_alheias(&alheias);
 }
 fn hide_overlay() {
+    crate::widgets::ensure_above_desktop();
     unsafe {
         let _ = ShowWindow(s().ov, SW_HIDE);
     }
@@ -824,6 +841,18 @@ fn only_parked_windows_skip_the_work_area_check() {
     assert!(!parked_during_reveal(true, &windows, 8));
     assert!(!parked_during_reveal(false, &windows, 7));
     assert!(!parked_during_reveal(true, &[], 7));
+}
+#[test]
+fn widget_filter_and_overlap_checks() {
+    assert!(is_widget_class("ShellWidget"));
+    assert!(is_widget_class("ShellWidgetFundo"));
+    assert!(!is_widget_class("ShellWidgetSombra"));
+    assert!(!is_widget_class("ShellWidgetsRelogio"));
+    let mon = RECT { left: 0, top: 0, right: 1920, bottom: 1080 };
+    assert!(rects_overlap(RECT { left: 1700, top: 40, right: 1870, bottom: 210 }, mon));
+    assert!(rects_overlap(RECT { left: -50, top: 40, right: 120, bottom: 210 }, mon));
+    assert!(!rects_overlap(RECT { left: 1920, top: 40, right: 2090, bottom: 210 }, mon));
+    assert!(!rects_overlap(RECT { left: 100, top: 1080, right: 270, bottom: 1250 }, mon));
 }
 pub fn active() -> bool {
     s().revealed
