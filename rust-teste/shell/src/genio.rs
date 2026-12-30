@@ -23,7 +23,7 @@ use comum::windows::Win32::Graphics::Dxgi::Common::*;
 use comum::windows::Win32::Graphics::Dxgi::IDXGIDevice;
 use comum::windows::Win32::Graphics::Gdi::*;
 use comum::windows::Win32::Storage::Xps::{PrintWindow, PRINT_WINDOW_FLAGS};
-use comum::windows::Win32::System::SystemInformation::GetTickCount;
+use comum::windows::Win32::System::SystemInformation::GetTickCount64;
 use comum::windows::Win32::UI::Accessibility::*;
 use comum::windows::Win32::UI::HiDpi::{GetDpiForWindow, GetSystemMetricsForDpi};
 use comum::windows::Win32::UI::WindowsAndMessaging::*;
@@ -128,11 +128,11 @@ struct S {
     prev_anim: bool,
     changed_anim: bool,
     lembradas: HashMap<isize, Lembrada>,
-    pause_until: u32,
     last_min_at: f64,
     last_min_hwnd: HWND,
     c: Comp,
 }
+static PAUSE_UNTIL: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 static SS: Global<Option<S>> = Global::new(None);
 fn s() -> &'static mut S {
     SS.get().get_or_insert_with(|| S { prev_anim: true, ..Default::default() })
@@ -1768,7 +1768,9 @@ fn start(h: HWND, slot: RECT, restore: bool) {
     } else {
         None
     };
-    if st.running {
+    if crate::genio_gpu::is_active() {
+        crate::genio_gpu::finish();
+    } else if st.running {
         // uma de cada vez
         if c().active {
             finish_comp();
@@ -1807,6 +1809,7 @@ fn start(h: HWND, slot: RECT, restore: bool) {
     st.a = Anim { target: h, win: vis, slot, src, restore, inset, maxed, escala, dur: DURATION * anim::velocidade(), n: ((vis.bottom - vis.top) / 5).clamp(24, MAX_STRIPS), inicio: volta.unwrap_or(if restore { 1.0 } else { 0.0 }), ..Default::default() };
     let motor = shell::setting("genio_motor", "composicao");
     if !escala && motor == "gpu" && comp_init(shell::inst()) && crate::genio_gpu::start(shell::inst(), h, st.ov_rect, restore) {
+        st.a.t0 = anim::now();
         return;
     }
     if (motor == "composicao" || motor == "gpu") && comp_start(h) {
@@ -1888,24 +1891,31 @@ fn jogo_sem_animacao(h: HWND) -> bool {
     !path.is_empty() && crate::jogos::programa_de_jogo(&path)
 }
 fn paused() -> bool {
-    (s().pause_until.wrapping_sub(unsafe { GetTickCount() }) as i32) > 0
+    let now = unsafe { GetTickCount64() };
+    now < PAUSE_UNTIL.load(std::sync::atomic::Ordering::Relaxed)
+}
+fn is_burst_minimize(same_hwnd: bool, active_min: bool, dt_anim_ms: f64, dt_last_ms: Option<f64>) -> bool {
+    !same_hwnd && ((active_min && dt_anim_ms < 250.0) || dt_last_ms.is_some_and(|dt| dt < 180.0))
 }
 /// gesto de 3 dedos para baixo / Win+M: várias janelas diferentes minimizando em rajada (<180 ms) — pausa o gênio para
 /// não travar nem atropelar as animações
 fn burst_minimize(h: HWND) -> bool {
     let st = s();
     let now = anim::now();
-    let rapid = h != st.last_min_hwnd
-        && ((st.running && !st.a.restore && st.a.target != h && now - st.a.t0 < 250.0)
-            || (st.last_min_at > 0.0 && now - st.last_min_at < 180.0));
-    if rapid {
-        if st.running {
+    let gpu_active = crate::genio_gpu::is_active();
+    let active_min = (st.running || gpu_active) && !st.a.restore && st.a.target != h;
+    let dt_last = (st.last_min_at > 0.0).then_some(now - st.last_min_at);
+    if is_burst_minimize(h == st.last_min_hwnd, active_min, now - st.a.t0, dt_last) {
+        if gpu_active {
+            crate::genio_gpu::finish();
+        } else if st.running {
             if c().active {
                 finish_comp();
             } else {
                 finish();
             }
         }
+        capa_esconde(false);
         pause(900);
         log!("gênio: várias janelas minimizando juntas; pausado");
         return true;
@@ -2053,7 +2063,7 @@ fn capa_frente(h: HWND) {
 fn capa_mostra(h: HWND) {
     CAPA.with(|c| {
         let c = &mut *c.borrow_mut();
-        if h != c.fg || c.th == 0 || c.rect.right <= c.rect.left || !ligado() || GENIO_ALVO.load(std::sync::atomic::Ordering::Relaxed) == h.0 as isize {
+        if h != c.fg || c.th == 0 || c.rect.right <= c.rect.left || !ligado() || paused() || GENIO_ALVO.load(std::sync::atomic::Ordering::Relaxed) == h.0 as isize {
             return;
         }
         unsafe {
@@ -2255,7 +2265,8 @@ pub fn busy(h: HWND) -> bool {
 }
 /// Win+D: sem gênio por `ms`
 pub fn pause(ms: u32) {
-    s().pause_until = unsafe { GetTickCount() }.wrapping_add(ms);
+    PAUSE_UNTIL.store(unsafe { GetTickCount64() }.saturating_add(u64::from(ms)), std::sync::atomic::Ordering::Relaxed);
+    capa_esconde(false);
 }
 /// HSHELL_GETMINRECT: o Windows vai minimizar `h` (ela ainda está na tela). Começa o gênio agora e responde com o lugar
 /// no Dock. false: não é uma janela nossa de animar
@@ -2349,5 +2360,13 @@ mod testes_fim {
         assert_eq!(vencido((T_END, 1000.0), 1000.0), None); // ainda na folga: é a vez do timer
         assert_eq!(vencido((T_END, 1000.0), 1000.0 + FOLGA_MS), Some(T_END));
         assert_eq!(vencido((T_SETTLE, 1000.0), 5000.0), Some(T_SETTLE));
+    }
+    #[test]
+    fn burst_minimize_detects_active_or_rapid_second_window() {
+        assert!(!is_burst_minimize(true, true, 50.0, Some(20.0)));
+        assert!(is_burst_minimize(false, true, 200.0, Some(210.0)));
+        assert!(is_burst_minimize(false, false, 999.0, Some(120.0)));
+        assert!(!is_burst_minimize(false, false, 999.0, Some(250.0)));
+        assert!(!is_burst_minimize(false, false, 999.0, None));
     }
 }

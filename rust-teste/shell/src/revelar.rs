@@ -326,6 +326,12 @@ fn comp_show(desk: &[HWND], k: f32) -> bool {
                 cp.desk.push(v);
             }
         }
+        // Os widgets da mesa são desenhados direto pelo compositor (sem WGC nas janelas de vidro)
+        for (surf, x, y) in crate::widgets::overlay_surfaces(o) {
+            if let Some(v) = add(&surf, x, y) {
+                cp.desk.push(v);
+            }
+        }
         cp.win = vec![None; st.moved.len()];
         for i in (0..st.moved.len()).rev() {
             // moved está de cima para baixo
@@ -401,7 +407,7 @@ fn show_overlay(k: f32) {
             shell::devolve_alheias(&alheias);
             return;
         }
-        for d in desk {
+        for d in desk.into_iter().chain(crate::widgets::visible_windows_in(o)) {
             let Ok(th) = DwmRegisterThumbnail(st.ov, d) else { continue };
             let mut wr = RECT::default();
             let _ = GetWindowRect(d, &mut wr);
@@ -428,6 +434,7 @@ fn show_overlay(k: f32) {
     shell::devolve_alheias(&alheias);
 }
 fn hide_overlay() {
+    crate::widgets::ensure_above_desktop();
     unsafe {
         let _ = ShowWindow(s().ov, SW_HIDE);
     }

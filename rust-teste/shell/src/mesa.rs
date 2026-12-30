@@ -5426,6 +5426,7 @@ pub(crate) fn show_desktop_toggle() {
         let mode = if host.0.is_null() { SW_MINIMIZE } else { SW_SHOWMINNOACTIVE };
         crate::genio::pause(1200); // todas de uma vez, sem o gênio (várias animações juntas travavam com Win+D repetido)
         let _ = EnumWindows(Some(cb), LPARAM(mode.0 as isize));
+        crate::widgets::ensure_above_desktop();
     }
 }
 /// janela de app que o Win+D minimiza (visível, com barra de tarefas, botão de minimizar e título; nem do Shell nem a mesa)
