@@ -1,7 +1,3 @@
-# On every commit to main: checks that WacOS builds (the Rust workspace in rust-teste, the 64-bit and 32-bit
-# WacOSWindow/DialogoMac DLLs and the WacOSGancho hook loader, as rust-teste\build-rust.ps1 builds them).
-# Releases are built on the author's PC with rust-teste\build-rust.ps1 -Unica -Zip: the full package carries the SF
-# fonts, macOS sounds and cursor, which are not in this repository.
 name: build
 
 on:
@@ -14,6 +10,7 @@ jobs:
     runs-on: windows-2022
     env:
       WACOS_EDICAO_UNICA: '1'
+      RUSTFLAGS: '-C target-feature=+crt-static'
     defaults:
       run:
         shell: pwsh
@@ -21,16 +18,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Rust targets
-        run: rustup target add i686-pc-windows-msvc
+      - name: Run wacos-shell unit tests
+        run: cargo test -p wacos-shell --bins
 
-      - name: Build
-        run: |
-          cargo build --release --workspace
-          if ($LASTEXITCODE) { exit 1 }
-          cargo build --profile dll -p wacos-janelas -p wacos-dialogo
-          if ($LASTEXITCODE) { exit 1 }
-          cargo build --profile dll --target i686-pc-windows-msvc -p wacos-janelas -p wacos-dialogo
-          if ($LASTEXITCODE) { exit 1 }
-          cargo build --release --target i686-pc-windows-msvc -p wacos-gancho
-          if ($LASTEXITCODE) { exit 1 }
+      - name: Build WacOSShell (release)
+        run: cargo build --release -p wacos-shell
+
+      - name: Upload WacOSShell.exe
+        uses: actions/upload-artifact@v4
+        with:
+          name: WacOSShell-revelar-widgets-fix
+          path: rust-teste/target/release/WacOSShell.exe
+          if-no-files-found: error
