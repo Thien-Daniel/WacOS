@@ -1,0 +1,32 @@
+name: build-shell-artifact
+
+on:
+  push:
+    branches: [ci/build-revelar-widgets]
+  workflow_dispatch:
+
+jobs:
+  build-shell:
+    runs-on: windows-2022
+    env:
+      WACOS_EDICAO_UNICA: '1'
+      RUSTFLAGS: '-C target-feature=+crt-static'
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: rust-teste
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run wacos-shell unit tests
+        run: cargo test -p wacos-shell --bins
+
+      - name: Build WacOSShell (release)
+        run: cargo build --release -p wacos-shell
+
+      - name: Upload WacOSShell.exe
+        uses: actions/upload-artifact@v4
+        with:
+          name: WacOSShell-revelar-widgets-fix
+          path: rust-teste/target/release/WacOSShell.exe
+          if-no-files-found: error
