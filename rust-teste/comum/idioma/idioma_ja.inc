@@ -1593,3 +1593,7 @@
 { L"O Windows não deixou bloquear a tela. Este computador continua desbloqueado.", L"Windows が画面のロックを許可しませんでした。このコンピュータはロックされていません。" },
 { L"A tela não foi bloqueada", L"画面はロックされませんでした" },
 { L"Não consegui bloquear a tela", L"画面をロックできませんでした" },
+{ L"Dock, barra de menus, mesa, downloads do navegador, \"Mostrar na pasta\" e Win+E. Desligado, abrem no Explorador de Arquivos do Windows.", L"Dock、メニューバー、デスクトップ、ブラウザのダウンロード、\"フォルダに表示\"、Win+E。オフにすると Windows のエクスプローラーで開きます。" },
+{ L"Terminal do WacOS no lugar do PowerShell", L"PowerShell の代わりに WacOS ターミナル" },
+{ L"Abrir o Terminal pelo Dock, Spotlight, Launchpad, Central de Controle, Win+X ou Finder abre o do WacOS. Desligado, abre o PowerShell do Windows.", L"Dock、Spotlight、Launchpad、コントロールセンター、Win+X、Finder からターミナルを開くと WacOS のターミナルが起動します。オフにすると Windows PowerShell が開きます。" },
+{ L"Explorador de Arquivos", L"エクスプローラー" },

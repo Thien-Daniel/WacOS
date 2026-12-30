@@ -3349,11 +3349,8 @@ fn open_item(it: &Item) {
             dir = true;
         }
     }
-    let finder = format!("{}\\{}", shell::dir(), nomes::EXE_FINDER);
-    if dir && std::path::Path::new(&finder).exists() {
-        // a raiz de um disco ("C:\") termina em barra: dobrada, para a aspa não ser escapada na linha de comando
-        let arg = if target.ends_with('\\') { format!("\"{target}\\\"") } else { format!("\"{target}\"") };
-        shell::abrir(Some("open"), &finder, &arg, "", SW_SHOWNORMAL);
+    if dir {
+        shell::open_finder_target(&target);
         return;
     }
     if shell::open_calculator(&it.path) || nomes::abrir_no_app_mac(&it.path) {
@@ -5760,18 +5757,7 @@ pub fn stop(restart_explorer: bool) {
 }
 pub fn win_key(vk: u16) {
     match vk as u8 as char {
-        'E' => {
-            let finder = format!("{}\\{}", shell::dir(), nomes::EXE_FINDER);
-            let usa = shell::setting("finder_padrao", "1") == "1" && std::path::Path::new(&finder).exists();
-            if !usa && !standalone() {
-                shell::abrir(Some("open"), "explorer.exe", "", "", SW_SHOWNORMAL);
-                return;
-            }
-            unsafe {
-                let _ = AllowSetForegroundWindow(ASFW_ANY);
-            }
-            shell::abrir(Some("open"), &finder, "", "", SW_SHOWNORMAL);
-        }
+        'E' => shell::open_finder_target(""),
         'R' => unsafe {
             // Executar (shell32 #61), no próprio Shell
             if let Ok(m) = GetModuleHandleW(w!("shell32.dll")) {

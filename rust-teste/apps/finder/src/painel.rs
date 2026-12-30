@@ -420,7 +420,7 @@ fn open_terminal_here(dir: &str, cmd: bool) {
     if arg.len() > 1 && arg.ends_with('\\') {
         arg.push('\\');
     }
-    if term.exists() {
+    if nomes::usar_terminal_wacos() && term.exists() {
         shell_open(&term.to_string_lossy(), Some(&format!("{}--pasta \"{arg}\"", if cmd { "--cmd " } else { "" })));
     } else {
         use comum::windows::Win32::UI::Shell::ShellExecuteW;

@@ -2182,12 +2182,7 @@ fn show_in_finder(p: &Proc) {
     if p.path.is_empty() {
         return;
     }
-    let finder = exe_dir().join("WacOSFinder.exe");
-    if finder.exists() {
-        shell_open(&finder.to_string_lossy(), Some(&format!("\"{}\"", p.path)));
-    } else {
-        shell_open("explorer.exe", Some(&format!("/select,\"{}\"", p.path)));
-    }
+    comum::mostrar_no_finder(&p.path);
 }
 fn open_sheet(s: Sheet) {
     let Some(p) = selected() else { return };

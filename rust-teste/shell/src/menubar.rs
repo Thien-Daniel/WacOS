@@ -3006,9 +3006,7 @@ fn app_store() -> Option<String> {
     (shell::setting("appstore_padrao", "0") == "1" && a.exists()).then(|| a.to_string_lossy().into_owned())
 }
 fn open_finder(args: &str) {
-    if let Some(a) = apps::list().iter().find(|a| a.finder) {
-        shell::abrir(Some("open"), &a.launch, args, "", SW_SHOWNORMAL);
-    }
+    shell::open_finder_target(args);
 }
 pub(crate) fn icone_pc() -> &'static str {
     if shell::setting("sobre_mac", "pc") == "macstudio" {

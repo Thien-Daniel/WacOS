@@ -2237,3 +2237,7 @@
 { L"O Windows não deixou bloquear a tela. Este computador continua desbloqueado.", L"Windows ekranın kilitlenmesine izin vermedi. Bu bilgisayarın kilidi hâlâ açık." },
 { L"A tela não foi bloqueada", L"Ekran kilitlenmedi" },
 { L"Não consegui bloquear a tela", L"Ekranı kilitleyemedim" },
+{ L"Dock, barra de menus, mesa, downloads do navegador, \"Mostrar na pasta\" e Win+E. Desligado, abrem no Explorador de Arquivos do Windows.", L"Dock, menü çubuğu, masaüstü, tarayıcı indirmeleri, \"Klasörde göster\" ve Win+E. Kapalıyken Windows Dosya Gezgini’nde açılır." },
+{ L"Terminal do WacOS no lugar do PowerShell", L"PowerShell yerine WacOS Terminal" },
+{ L"Abrir o Terminal pelo Dock, Spotlight, Launchpad, Central de Controle, Win+X ou Finder abre o do WacOS. Desligado, abre o PowerShell do Windows.", L"Dock, Spotlight, Launchpad, Denetim Merkezi, Win+X veya Finder’dan Terminal açıldığında WacOS Terminal açılır. Kapalıyken Windows PowerShell açılır." },
+{ L"Explorador de Arquivos", L"Dosya Gezgini" },

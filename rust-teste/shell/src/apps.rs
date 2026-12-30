@@ -2232,7 +2232,11 @@ fn activate_packaged_inner(target: &str, args: &str, allow_explorer: bool) -> bo
 /// abre um item da pasta Aplicativos (Spotlight, Launchpad) numa thread, como o clique no Dock. O ShellExecute só volta
 /// depois de o processo ser criado (o antivírus confere o .exe antes): na thread da interface, tudo parava por ~1 s
 pub fn abrir_item(target: &str, admin: bool) {
-    if shell::foto() || (!admin && shell::open_calculator(target)) {
+    if shell::foto()
+        || (!admin && shell::open_calculator(target))
+        || (!admin && shell::open_finder_redirect(target))
+        || shell::open_terminal_redirect(target, admin)
+    {
         return;
     }
     // a lista de apps é da thread da interface: o .exe é procurado aqui
@@ -2820,7 +2824,15 @@ fn launch_now(mut a: App, args: &str) {
             return;
         }
     }
-    if shell::open_calculator(&format!("{}|{}|{}", a.id, a.launch, a.exe)) {
+    if a.finder && !shell::use_wacos_finder() {
+        shell::open_finder_target(args);
+        return;
+    }
+    let sig = format!("{}|{}|{}", a.id, a.launch, a.exe);
+    if shell::open_calculator(&sig)
+        || shell::open_finder_redirect(&sig)
+        || shell::open_terminal_redirect(&sig, false)
+    {
         return;
     }
     let flags;
@@ -3467,7 +3479,7 @@ pub fn show_in_finder(a: &App) {
     if target.is_empty() {
         target = a.launch.clone();
     }
-    shell::abrir(Some("open"), &s().finder_exe.clone(), &format!("\"{target}\""), "", SW_SHOWNORMAL);
+    comum::mostrar_no_finder(&target);
 }
 
 #[cfg(test)]

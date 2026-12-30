@@ -640,15 +640,7 @@ fn create(quick: bool) {
 }
 
 fn reveal(path: &Path) {
-    if let Ok(exe) = std::env::current_exe() {
-        let _ = std::process::Command::new(exe.with_file_name("WacOSFinder.exe"))
-            .arg(path.parent().unwrap_or(Path::new(".")))
-            .arg(format!(
-                "--selecionar={}",
-                path.file_name().unwrap_or_default().to_string_lossy()
-            ))
-            .spawn();
-    }
+    comum::mostrar_no_finder(&path.to_string_lossy());
 }
 
 fn after_extract(path: &Path, complete: bool) {

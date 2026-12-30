@@ -1688,3 +1688,7 @@
 { L"O Windows não deixou bloquear a tela. Este computador continua desbloqueado.", L"Windows에서 화면 잠금을 허용하지 않았습니다. 이 컴퓨터는 아직 잠겨 있지 않습니다." },
 { L"A tela não foi bloqueada", L"화면이 잠기지 않았습니다" },
 { L"Não consegui bloquear a tela", L"화면을 잠글 수 없었습니다" },
+{ L"Dock, barra de menus, mesa, downloads do navegador, \"Mostrar na pasta\" e Win+E. Desligado, abrem no Explorador de Arquivos do Windows.", L"Dock, 메뉴 막대, 데스크탑, 브라우저 다운로드, \"폴더에서 보기\" 및 Win+E. 끄면 Windows 파일 탐색기에서 열립니다." },
+{ L"Terminal do WacOS no lugar do PowerShell", L"PowerShell 대신 WacOS 터미널" },
+{ L"Abrir o Terminal pelo Dock, Spotlight, Launchpad, Central de Controle, Win+X ou Finder abre o do WacOS. Desligado, abre o PowerShell do Windows.", L"Dock, Spotlight, Launchpad, 제어 센터, Win+X 또는 Finder에서 터미널을 열면 WacOS 터미널이 열립니다. 끄면 Windows PowerShell이 열립니다." },
+{ L"Explorador de Arquivos", L"파일 탐색기" },

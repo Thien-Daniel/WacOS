@@ -1688,3 +1688,7 @@
 { L"O Windows não deixou bloquear a tela. Este computador continua desbloqueado.", L"Windows n’a pas permis de verrouiller l’écran. Cet ordinateur est toujours déverrouillé." },
 { L"A tela não foi bloqueada", L"L’écran n’a pas été verrouillé" },
 { L"Não consegui bloquear a tela", L"Je n’ai pas pu verrouiller l’écran" },
+{ L"Dock, barra de menus, mesa, downloads do navegador, \"Mostrar na pasta\" e Win+E. Desligado, abrem no Explorador de Arquivos do Windows.", L"Dock, barre de menus, bureau, téléchargements du navigateur, \"Afficher dans le dossier\" et Win+E. Désactivé, ils s’ouvrent dans l’Explorateur de fichiers Windows." },
+{ L"Terminal do WacOS no lugar do PowerShell", L"Terminal WacOS à la place de PowerShell" },
+{ L"Abrir o Terminal pelo Dock, Spotlight, Launchpad, Central de Controle, Win+X ou Finder abre o do WacOS. Desligado, abre o PowerShell do Windows.", L"Ouvrir le Terminal depuis le Dock, Spotlight, Launchpad, Centre de contrôle, Win+X ou Finder ouvre celui de WacOS. Désactivé, il ouvre Windows PowerShell." },
+{ L"Explorador de Arquivos", L"Explorateur de fichiers" },

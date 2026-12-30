@@ -1589,3 +1589,7 @@
 { L"O Windows não deixou bloquear a tela. Este computador continua desbloqueado.", L"Windows did not allow the screen to be locked. This computer is still unlocked." },
 { L"A tela não foi bloqueada", L"The screen was not locked" },
 { L"Não consegui bloquear a tela", L"I couldn't lock the screen" },
+{ L"Dock, barra de menus, mesa, downloads do navegador, \"Mostrar na pasta\" e Win+E. Desligado, abrem no Explorador de Arquivos do Windows.", L"Dock, menu bar, desktop, browser downloads, \"Show in folder\" and Win+E. When off, they open in Windows File Explorer." },
+{ L"Terminal do WacOS no lugar do PowerShell", L"WacOS Terminal instead of PowerShell" },
+{ L"Abrir o Terminal pelo Dock, Spotlight, Launchpad, Central de Controle, Win+X ou Finder abre o do WacOS. Desligado, abre o PowerShell do Windows.", L"Opening Terminal from the Dock, Spotlight, Launchpad, Control Center, Win+X or Finder opens the WacOS one. When off, it opens Windows PowerShell." },
+{ L"Explorador de Arquivos", L"File Explorer" },

@@ -385,12 +385,7 @@ fn abrir_pasta() {
     let d = biblioteca::pasta();
     let _ = std::fs::create_dir_all(&d);
     let p = d.to_string_lossy().into_owned();
-    let finder = exe_dir().join(nomes::EXE_FINDER);
-    if finder.exists() {
-        shell_open(&finder.to_string_lossy(), Some(&format!("\"{p}\"")));
-    } else {
-        shell_open(&p, None);
-    }
+    comum::nomes::abrir_pasta(&p);
 }
 
 // ======================================================= animações

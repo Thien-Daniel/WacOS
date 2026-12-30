@@ -1089,9 +1089,10 @@ fn turn_shell_off() {
     set_shell_auto_start(false);
     AUTO_START.store(0, Ordering::SeqCst);
     set_shell_do_windows(false); // o próximo login volta a abrir o Explorador
+    let finder_estava = setting(nomes::FINDER_PADRAO, "1") != "0";
     run_hidden(&format!("\"{}\\WacOSFinder.exe\" --padrao off --quieto", bin_dir()), 15000); // pastas voltam para o Explorador
-    set_setting("finder_padrao", "0");
-    set_setting("finder_volta", "1"); // o Shell, ao abrir de novo, religa o Finder (issue #1)
+    set_setting(nomes::FINDER_PADRAO, "0");
+    set_setting("finder_volta", if finder_estava { "1" } else { "" }); // o Shell, ao abrir de novo, só religa o Finder se estava ligado (issue #1)
     if let Some(h) = find_window("ShellMensagens") {
         unsafe {
             let _ = PostMessageW(h, WM_HOTKEY, WPARAM(1), LPARAM(0)); // o mesmo do "sair do Shell"
@@ -1218,11 +1219,14 @@ fn general_page(personal: bool) -> Page {
     p.groups.extend(extra);
     // Apps Padrão (GitHub #14): quais apps do WacOS ficam no lugar dos do Windows; desligado, o Windows abre o dele
     let mut padrao = vec![
-        toggle("Abrir pastas no Finder", || setting("finder_padrao", "1") == "1", |on| {
-            set_setting("finder_padrao", if on { "1" } else { "0" });
+        toggle("Abrir pastas no Finder", || setting(nomes::FINDER_PADRAO, "1") != "0", |on| {
+            set_setting(nomes::FINDER_PADRAO, if on { "1" } else { "0" });
             // numa thread: o Finder grava no Registro e o Ajustes esperava até 15 s parado
             std::thread::spawn(move || run_hidden(&format!("\"{}\\WacOSFinder.exe\" --quieto --padrao {}", bin_dir(), if on { "on" } else { "off" }), 15000));
-        }, "Downloads do navegador, \"Mostrar na pasta\" e o Win+E também"),
+        }, "Dock, barra de menus, mesa, downloads do navegador, \"Mostrar na pasta\" e Win+E. Desligado, abrem no Explorador de Arquivos do Windows."),
+        toggle("Terminal do WacOS no lugar do PowerShell", || setting(nomes::TERMINAL_PADRAO, "1") != "0", |on| {
+            set_setting(nomes::TERMINAL_PADRAO, if on { "1" } else { "0" });
+        }, "Abrir o Terminal pelo Dock, Spotlight, Launchpad, Central de Controle, Win+X ou Finder abre o do WacOS. Desligado, abre o PowerShell do Windows."),
         toggle("Monitor de Atividade no lugar do Gerenciador de Tarefas", || setting("monitor_padrao", "1") == "1", |on| set_setting("monitor_padrao", if on { "1" } else { "0" }), "Ctrl+Shift+Esc e os menus abrem o Monitor de Atividade. Desligado, abrem o Gerenciador de Tarefas do Windows."),
         toggle("Calculadora do WacOS no lugar da do Windows", || setting("calculadora_padrao", "1") == "1", |on| set_setting("calculadora_padrao", if on { "1" } else { "0" }), "Abrir a Calculadora pelo Launchpad, pelo Spotlight, pelo Dock ou pela mesa abre a do WacOS."),
         toggle("Abrir música e vídeo no Música e no QuickTime", || setting("midia_padrao", "1") == "1", |on| set_setting("midia_padrao", if on { "1" } else { "0" }), "Pela mesa, pelas pilhas, pelo Spotlight e pelo Fotos. Desligado, abrem no app padrão do Windows."),
@@ -1308,6 +1312,18 @@ fn session_switch_is_separate_from_permanent_shutdown() {
         for label in ["Alternar entre Windows e WacOS", "Parar de usar o WacOS", "Reiniciar o WacOS"] {
             assert_eq!(rows().filter(|r| r.label == label && r.click.is_some()).count(), 1);
         }
+    }
+}
+
+#[test]
+fn finder_and_terminal_defaults_are_separate_toggles() {
+    for personal in [true, false] {
+        let page = general_page(personal);
+        let defaults = page.groups.iter().find(|g| g.title == "Apps Padrão").expect("Apps Padrão group");
+        let finder = defaults.rows.iter().filter(|r| r.kind == Kind::Toggle && r.label == "Abrir pastas no Finder").count();
+        let terminal = defaults.rows.iter().filter(|r| r.kind == Kind::Toggle && r.label == "Terminal do WacOS no lugar do PowerShell").count();
+        assert_eq!(finder, 1);
+        assert_eq!(terminal, 1);
     }
 }
 

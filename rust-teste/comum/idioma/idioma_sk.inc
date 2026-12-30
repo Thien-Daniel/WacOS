@@ -3480,3 +3480,7 @@
 { L"O Windows não deixou bloquear a tela. Este computador continua desbloqueado.", L"Windows nedovolil zamknúť obrazovku. Tento počítač zostáva odomknutý." },
 { L"A tela não foi bloqueada", L"Obrazovka nebola zamknutá" },
 { L"Não consegui bloquear a tela", L"Nepodarilo sa mi zamknúť obrazovku" },
+{ L"Dock, barra de menus, mesa, downloads do navegador, \"Mostrar na pasta\" e Win+E. Desligado, abrem no Explorador de Arquivos do Windows.", L"Dock, lišta ponúk, plocha, stiahnuté súbory z prehliadača, \"Zobraziť v priečinku\" a Win+E. Po vypnutí sa otvárajú v Prieskumníkovi súborov Windows." },
+{ L"Terminal do WacOS no lugar do PowerShell", L"Terminál WacOS namiesto PowerShell" },
+{ L"Abrir o Terminal pelo Dock, Spotlight, Launchpad, Central de Controle, Win+X ou Finder abre o do WacOS. Desligado, abre o PowerShell do Windows.", L"Otvorenie Terminálu z Docku, Spotlight, Launchpadu, Ovládacieho centra, Win+X alebo Findera otvorí Terminál WacOS. Po vypnutí sa otvorí Windows PowerShell." },
+{ L"Explorador de Arquivos", L"Prieskumník súborov" },

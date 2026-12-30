@@ -3767,3 +3767,7 @@
 { L"O Windows não deixou bloquear a tela. Este computador continua desbloqueado.", L"Windows 不允許鎖定螢幕。這台電腦仍未鎖定。" },
 { L"A tela não foi bloqueada", L"螢幕未鎖定" },
 { L"Não consegui bloquear a tela", L"我無法鎖定螢幕" },
+{ L"Dock, barra de menus, mesa, downloads do navegador, \"Mostrar na pasta\" e Win+E. Desligado, abrem no Explorador de Arquivos do Windows.", L"Dock、選單列、桌面、瀏覽器下載、\"在檔案夾中顯示\"和 Win+E。關閉後，改用 Windows 檔案總管開啟。" },
+{ L"Terminal do WacOS no lugar do PowerShell", L"用 WacOS 終端機代替 PowerShell" },
+{ L"Abrir o Terminal pelo Dock, Spotlight, Launchpad, Central de Controle, Win+X ou Finder abre o do WacOS. Desligado, abre o PowerShell do Windows.", L"從 Dock、Spotlight、啟動台、控制中心、Win+X 或 Finder 開啟終端機時使用 WacOS 終端機。關閉後，開啟 Windows PowerShell。" },
+{ L"Explorador de Arquivos", L"檔案總管" },

@@ -3877,10 +3877,6 @@ fn close(restore: bool) {
     animate();
 }
 fn show_in_finder(path: &str) {
-    if let Some(a) = apps::list().iter().find(|a| a.finder) {
-        shell::abrir(Some("open"), &a.launch, &format!("\"{path}\""), "", SW_SHOWNORMAL);
-        return;
-    }
     comum::mostrar_no_finder(path);
 }
 fn copy_text(t: &str) {

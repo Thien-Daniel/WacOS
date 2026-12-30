@@ -669,6 +669,79 @@ pub fn open_monitor() {
     }
     abrir_simples(&exe, "");
 }
+pub fn use_wacos_finder() -> bool {
+    setting(nomes::FINDER_PADRAO, "1") != "0" && std::path::Path::new(&exe_nosso(nomes::EXE_FINDER)).exists()
+}
+pub fn use_wacos_terminal() -> bool {
+    setting(nomes::TERMINAL_PADRAO, "1") != "0" && std::path::Path::new(&exe_nosso(nomes::EXE_TERMINAL)).exists()
+}
+pub(crate) fn is_wacos_finder_target(target: &str) -> bool {
+    target.to_lowercase().contains("wacosfinder.exe")
+}
+pub(crate) fn is_wacos_terminal_target(target: &str) -> bool {
+    target.to_lowercase().contains("wacosterminal.exe")
+}
+pub(crate) fn finder_launch_spec(use_finder: bool, finder_exe: &str, target: &str) -> (String, String) {
+    if use_finder && target == "--spotlight" {
+        return (finder_exe.to_string(), "--spotlight".to_string());
+    }
+    let exe = if use_finder { finder_exe } else { "explorer.exe" };
+    (exe.to_string(), nomes::finder_args(use_finder, target))
+}
+pub(crate) fn terminal_launch_spec(use_terminal: bool, terminal_exe: &str) -> (String, String) {
+    if use_terminal {
+        (terminal_exe.to_string(), String::new())
+    } else {
+        ("powershell.exe".to_string(), "-NoExit".to_string())
+    }
+}
+pub fn open_finder_target(target: &str) {
+    if target == "--spotlight" && !use_wacos_finder() {
+        crate::spotlight::toggle();
+        return;
+    }
+    let (exe, args) = finder_launch_spec(use_wacos_finder(), &exe_nosso(nomes::EXE_FINDER), target);
+    unsafe {
+        let _ = AllowSetForegroundWindow(ASFW_ANY);
+    }
+    abrir(Some("open"), &exe, &args, "", SW_SHOWNORMAL);
+}
+pub fn open_finder_redirect(target: &str) -> bool {
+    if setting(nomes::FINDER_PADRAO, "1") == "0" && is_wacos_finder_target(target) {
+        open_finder_target("");
+        return true;
+    }
+    false
+}
+pub fn open_default_terminal(admin: bool) {
+    let (exe, args) = terminal_launch_spec(use_wacos_terminal(), &exe_nosso(nomes::EXE_TERMINAL));
+    unsafe {
+        let _ = AllowSetForegroundWindow(ASFW_ANY);
+    }
+    abrir(Some(if admin { "runas" } else { "open" }), &exe, &args, "", SW_SHOWNORMAL);
+}
+pub fn open_terminal_redirect(target: &str, admin: bool) -> bool {
+    if setting(nomes::TERMINAL_PADRAO, "1") == "0" && is_wacos_terminal_target(target) {
+        open_default_terminal(admin);
+        return true;
+    }
+    false
+}
+#[test]
+fn default_app_launch_specs_are_independent() {
+    assert!(is_wacos_finder_target(r"C:\WacOS\bin\WacOSFinder.exe"));
+    assert!(!is_wacos_finder_target(r"C:\WacOS\bin\WacOSTerminal.exe"));
+    assert!(is_wacos_terminal_target(r"C:\WacOS\bin\WacOSTerminal.exe"));
+    assert!(!is_wacos_terminal_target(r"C:\WacOS\bin\WacOSFinder.exe"));
+    let fe = r"C:\WacOS\bin\WacOSFinder.exe";
+    let te = r"C:\WacOS\bin\WacOSTerminal.exe";
+    assert_eq!(finder_launch_spec(true, fe, "--spotlight"), (fe.to_string(), "--spotlight".to_string()));
+    assert_eq!(finder_launch_spec(true, fe, r"C:\"), (fe.to_string(), r#""C:\\""#.to_string()));
+    assert_eq!(finder_launch_spec(false, fe, r"C:\"), ("explorer.exe".to_string(), r#""C:\""#.to_string()));
+    assert_eq!(finder_launch_spec(false, fe, ""), ("explorer.exe".to_string(), String::new()));
+    assert_eq!(terminal_launch_spec(true, te), (te.to_string(), String::new()));
+    assert_eq!(terminal_launch_spec(false, te), ("powershell.exe".to_string(), "-NoExit".to_string()));
+}
 /// Forçar Encerrar Aplicativos; sem ele, o Monitor de Atividade
 pub fn open_force_quit(memory: bool) {
     let exe = exe_nosso(nomes::EXE_FORCEQUIT);

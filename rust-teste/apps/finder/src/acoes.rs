@@ -821,7 +821,7 @@ fn show_mac_menu(screen: POINT, folder: &str, paths: &[String]) {
                 let (file, args) = if ext_lower(p) == ".ps1" {
                     // no nosso Terminal (como administrador, o Terminal inteiro sobe elevado); sem ele, o PowerShell
                     let term = terminal_exe();
-                    if term.exists() {
+                    if nomes::usar_terminal_wacos() && term.exists() {
                         (term.to_string_lossy().to_string(), format!("--pasta \"{dir}\" --executar \"{p}\""))
                     } else {
                         ("powershell.exe".to_string(), format!("-NoProfile -ExecutionPolicy Bypass -File \"{p}\""))
@@ -909,7 +909,7 @@ fn show_mac_menu(screen: POINT, folder: &str, paths: &[String]) {
         M_TERMINAL => {
             // o nosso Terminal (PowerShell) nesta pasta; sem ele, o PowerShell do Windows
             let term = terminal_exe();
-            if term.exists() {
+            if nomes::usar_terminal_wacos() && term.exists() {
                 shell_open(&term.to_string_lossy(), Some(&format!("--pasta \"{folder}\"")));
             } else {
                 let (f, d) = (wz("powershell.exe"), wz(folder));

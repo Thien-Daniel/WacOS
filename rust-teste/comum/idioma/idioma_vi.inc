@@ -1628,3 +1628,7 @@
 { L"O Windows não deixou bloquear a tela. Este computador continua desbloqueado.", L"Windows không cho phép khóa màn hình. Máy tính này vẫn chưa bị khóa." },
 { L"A tela não foi bloqueada", L"Màn hình chưa được khóa" },
 { L"Não consegui bloquear a tela", L"Tôi không thể khóa màn hình" },
+{ L"Dock, barra de menus, mesa, downloads do navegador, \"Mostrar na pasta\" e Win+E. Desligado, abrem no Explorador de Arquivos do Windows.", L"Dock, thanh menu, màn hình nền, tải về từ trình duyệt, \"Hiển thị trong thư mục\" và Win+E. Khi tắt, sẽ mở bằng File Explorer của Windows." },
+{ L"Terminal do WacOS no lugar do PowerShell", L"Terminal của WacOS thay cho PowerShell" },
+{ L"Abrir o Terminal pelo Dock, Spotlight, Launchpad, Central de Controle, Win+X ou Finder abre o do WacOS. Desligado, abre o PowerShell do Windows.", L"Mở Terminal từ Dock, Spotlight, Launchpad, Trung tâm điều khiển, Win+X hoặc Finder sẽ mở Terminal của WacOS. Khi tắt, sẽ mở PowerShell của Windows." },
+{ L"Explorador de Arquivos", L"File Explorer" },

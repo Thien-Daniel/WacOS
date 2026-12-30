@@ -1688,3 +1688,7 @@
 { L"O Windows não deixou bloquear a tela. Este computador continua desbloqueado.", L"Windows non ha consentito di bloccare lo schermo. Questo computer è ancora sbloccato." },
 { L"A tela não foi bloqueada", L"Lo schermo non è stato bloccato" },
 { L"Não consegui bloquear a tela", L"Non sono riuscito a bloccare lo schermo" },
+{ L"Dock, barra de menus, mesa, downloads do navegador, \"Mostrar na pasta\" e Win+E. Desligado, abrem no Explorador de Arquivos do Windows.", L"Dock, barra dei menu, scrivania, download del browser, \"Mostra nella cartella\" e Win+E. Disattivato, si aprono in Esplora file di Windows." },
+{ L"Terminal do WacOS no lugar do PowerShell", L"Terminale di WacOS al posto di PowerShell" },
+{ L"Abrir o Terminal pelo Dock, Spotlight, Launchpad, Central de Controle, Win+X ou Finder abre o do WacOS. Desligado, abre o PowerShell do Windows.", L"Aprire il Terminale da Dock, Spotlight, Launchpad, Centro di controllo, Win+X o Finder apre quello di WacOS. Disattivato, apre PowerShell di Windows." },
+{ L"Explorador de Arquivos", L"Esplora file" },

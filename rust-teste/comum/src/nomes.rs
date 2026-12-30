@@ -33,6 +33,46 @@ pub const DLL_GANCHO: &str = "WacOSGancho.dll";
 pub const DLL_GANCHO32: &str = "WacOSGancho32.dll";
 
 pub const PULAR_CONFIRMACAO_ATALHOS: &str = "pular_confirmacao_atalhos";
+pub const FINDER_PADRAO: &str = "finder_padrao";
+pub const TERMINAL_PADRAO: &str = "terminal_padrao";
+
+pub fn usar_finder_wacos() -> bool {
+    crate::ajustes::setting(FINDER_PADRAO, "1") != "0"
+}
+
+pub fn usar_terminal_wacos() -> bool {
+    crate::ajustes::setting(TERMINAL_PADRAO, "1") != "0"
+}
+
+pub fn finder_args(use_finder: bool, target: &str) -> String {
+    if target.is_empty() {
+        return String::new();
+    }
+    if target.starts_with("shell:") {
+        return if target.chars().any(char::is_whitespace) {
+            format!("\"{target}\"")
+        } else {
+            target.to_string()
+        };
+    }
+    if use_finder {
+        crate::aspas_caminho(target)
+    } else {
+        format!("\"{target}\"")
+    }
+}
+
+pub fn abrir_pasta(caminho: &str) -> bool {
+    let finder = crate::exe_dir().join(EXE_FINDER);
+    let use_finder = usar_finder_wacos() && finder.is_file();
+    let arg = finder_args(use_finder, caminho);
+    let arg_opt = (!arg.is_empty()).then_some(arg.as_str());
+    if use_finder {
+        crate::shell_open(&finder.to_string_lossy(), arg_opt)
+    } else {
+        crate::shell_open("explorer.exe", arg_opt)
+    }
+}
 
 /// Mesa e Finder passam a extensão em minúsculas e o destino apenas para atalhos.
 /// A preferência é lida ao abrir, inclusive nas janelas do Finder já abertas.
@@ -65,6 +105,22 @@ fn pular_so_afeta_atalhos_para_exe() {
     }
     assert!(!requer_confirmacao("txt", "", false));
     assert!(!requer_confirmacao(".lnk", "", true));
+}
+
+#[test]
+fn finder_args_formats_paths_for_finder_and_explorer() {
+    assert_eq!(finder_args(true, ""), "");
+    assert_eq!(finder_args(false, ""), "");
+    assert_eq!(finder_args(true, "shell:Downloads"), "shell:Downloads");
+    assert_eq!(finder_args(false, "shell:Downloads"), "shell:Downloads");
+    assert_eq!(finder_args(true, "shell:Common Programs"), "\"shell:Common Programs\"");
+    assert_eq!(finder_args(false, "shell:Common Programs"), "\"shell:Common Programs\"");
+    assert_eq!(finder_args(true, r"C:\"), r#""C:\\""#);
+    assert_eq!(finder_args(false, r"C:\"), r#""C:\""#);
+    assert_eq!(finder_args(true, r"C:\Users\My Folder"), r#""C:\Users\My Folder""#);
+    assert_eq!(finder_args(false, r"C:\Users\My Folder"), r#""C:\Users\My Folder""#);
+    assert_eq!(finder_args(true, r"C:\Users\My Folder\"), r#""C:\Users\My Folder\\""#);
+    assert_eq!(finder_args(false, r"C:\Users\My Folder\"), r#""C:\Users\My Folder\""#);
 }
 
 /// O app do Mac para o arquivo (caminho completo do .exe ao lado deste), ou None

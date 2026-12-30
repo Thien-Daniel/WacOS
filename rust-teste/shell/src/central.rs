@@ -4547,7 +4547,7 @@ fn run_extra(id: &str) {
     let dir = shell::dir();
     match id {
         "calculadora" => open(&format!("{dir}\\{}", nomes::EXE_CALCULATOR)),
-        "terminal" => open(&format!("{dir}\\{}", nomes::EXE_TERMINAL)),
+        "terminal" => shell::open_default_terminal(false),
         "monitor" => shell::open_monitor(),
         "bloquear" => bloqueio::lock(),
         "mesa" => mesa::win_key('D' as u16),

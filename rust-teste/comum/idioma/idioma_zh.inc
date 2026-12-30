@@ -1965,3 +1965,7 @@
 { L"Mission Control|Mission Control", L"调度中心" },
 { L"Launchpad|Launchpad", L"启动台" },
 { L"Mostra o uso em porcentagem na barra de menus, atualizado a cada segundo. O disco é o tempo em que o disco está ocupado, como no Gerenciador de Tarefas. A rede mostra a velocidade de entrada (↓) e de saída (↑). Clique para abrir o Monitor de Atividade.", L"在菜单栏中以百分比显示系统使用情况，每秒更新一次。磁盘显示的是磁盘处于忙碌状态的时间占比，与任务管理器一致。网络显示接收（↓）和发送（↑）速度。点按即可打开“活动监视器”。" },
+{ L"Dock, barra de menus, mesa, downloads do navegador, \"Mostrar na pasta\" e Win+E. Desligado, abrem no Explorador de Arquivos do Windows.", L"程序坞、菜单栏、桌面、浏览器下载、\"在文件夹中显示\"和 Win+E。关闭后，改用 Windows 文件资源管理器打开。" },
+{ L"Terminal do WacOS no lugar do PowerShell", L"用 WacOS 终端代替 PowerShell" },
+{ L"Abrir o Terminal pelo Dock, Spotlight, Launchpad, Central de Controle, Win+X ou Finder abre o do WacOS. Desligado, abre o PowerShell do Windows.", L"从程序坞、聚焦、启动台、控制中心、Win+X 或访达打开终端时使用 WacOS 终端。关闭后，打开 Windows PowerShell。" },
+{ L"Explorador de Arquivos", L"文件资源管理器" },

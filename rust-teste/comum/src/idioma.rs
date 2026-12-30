@@ -144,6 +144,21 @@ fn focus_menu_visibility_has_translations_in_english_and_chinese() {
     }
 }
 
+#[test]
+fn default_explorer_and_powershell_labels_have_en_and_vi_translations() {
+    for (locale, key, expected) in [
+        (EN, "Terminal do WacOS no lugar do PowerShell", "WacOS Terminal instead of PowerShell"),
+        (VI, "Terminal do WacOS no lugar do PowerShell", "Terminal của WacOS thay cho PowerShell"),
+        (EN, "Explorador de Arquivos", "File Explorer"),
+        (VI, "Explorador de Arquivos", "File Explorer"),
+    ] {
+        let found = tabela(locale).unwrap().iter().rev()
+            .find(|(k, _)| *k == key)
+            .map(|(_, v)| *v);
+        assert_eq!(found, Some(expected), "locale={locale} key={key}");
+    }
+}
+
 pub fn map_for(l: usize) -> Option<&'static HashMap<&'static str, &'static str>> {
     let t = tabela(l)?;
     let d = &mut DICTS.get()[l];

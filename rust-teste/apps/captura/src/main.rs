@@ -2405,12 +2405,7 @@ fn thumb_menu(h: HWND) {
         }
         3 => {
             let folder = std::path::Path::new(&path).parent().map(|p| p.to_string_lossy().to_string()).unwrap_or_default();
-            let finder = app_dir().join("WacOSFinder.exe");
-            if finder.exists() {
-                shell_open(&finder.to_string_lossy(), Some(&format!("\"{folder}\"")));
-            } else {
-                shell_open(&folder, None);
-            }
+            comum::nomes::abrir_pasta(&folder);
             thumb_out();
         }
         4 => {
