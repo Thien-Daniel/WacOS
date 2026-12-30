@@ -17,6 +17,7 @@ use comum::windows::core::*;
 use comum::windows::Win32::Foundation::*;
 use comum::windows::Win32::Graphics::Direct2D::Common::*;
 use comum::windows::Win32::Graphics::Direct2D::*;
+use comum::windows::Win32::Graphics::DirectComposition::IDCompositionSurface;
 use comum::windows::Win32::Graphics::DirectWrite::*;
 use comum::windows::Win32::Graphics::Dwm::*;
 use comum::windows::Win32::Graphics::Dxgi::Common::DXGI_FORMAT_B8G8R8A8_UNORM;
@@ -1871,6 +1872,9 @@ fn weather_frame(i: usize) -> bool {
     true
 }
 unsafe fn draw_widget(dc: &Dc, kind: Kind, w_: f32, h: f32, glass: bool) -> (bool, Cor) {
+    draw_widget_inner(dc, kind, w_, h, glass, true)
+}
+unsafe fn draw_widget_inner(dc: &Dc, kind: Kind, w_: f32, h: f32, glass: bool, cache_front: bool) -> (bool, Cor) {
     let st = s();
     let Ok(br) = dc.CreateSolidColorBrush(&WHITE, None) else { return (false, WHITE) };
     let caps = round_caps();
@@ -1894,7 +1898,7 @@ unsafe fn draw_widget(dc: &Dc, kind: Kind, w_: f32, h: f32, glass: bool) -> (boo
                 let seconds = st.weather_animation.map_or(st.weather_paused_at, |(_, start, _)| start.elapsed().as_secs_f32());
                 let sky = if wx.ok { Sky::from_code(wx.code) } else { Sky::Unknown };
                 weather_background(dc, &mut st.weather_photos, rf(0.0, 0.0, w_, h), sky, wx.day, wx.wind, seconds, st.vidro_widgets);
-                if st.weather_animation.is_some() {
+                if cache_front && st.weather_animation.is_some() {
                     st.weather_front = weather_front(dc, &br, w_, h, dark, &wx, sky, st.vidro_widgets, sombra);
                 }
             }
@@ -2030,6 +2034,211 @@ fn desktop_top() -> HWND {
 pub(crate) fn is_ours(h: HWND) -> bool {
     let st = s();
     !h.0.is_null() && (h == st.ghost || st.w.iter().any(|w| w.wnd == h || w.back == h))
+}
+fn rects_overlap(a: RECT, b: RECT) -> bool {
+    a.right > b.left && a.left < b.right && a.bottom > b.top && a.top < b.bottom
+}
+fn overlay_widget_tint(kind: Kind, dark_mode: bool, glass: bool, weather_ok: bool, est: &str, reduce: bool, accent: Cor) -> (bool, bool, Cor) {
+    let vidro_widgets = (est == "transparente" || est == "tingido") && glass && !reduce;
+    let dark = dark_mode || vidro_widgets;
+    let ceu = kind == Kind::Weather && (weather_ok || !dark);
+    let mut tint = if dark {
+        c(0.10, 0.10, 0.11, 0.38)
+    } else if matches!(kind, Kind::Clock | Kind::Digital | Kind::Music) {
+        c(0.96, 0.95, 1.0, 0.30)
+    } else {
+        c(1.0, 1.0, 1.0, 0.0)
+    };
+    if ceu && !vidro_widgets {
+        tint = c(0.0, 0.0, 0.0, 0.0);
+    }
+    if vidro_widgets {
+        if est == "tingido" {
+            tint = c(accent.r, accent.g, accent.b, 0.42);
+        } else {
+            tint = c(1.0, 1.0, 1.0, if dark_mode { 0.12 } else { 0.22 });
+        }
+    }
+    (dark, vidro_widgets, tint)
+}
+struct OverlayWall {
+    key: usize,
+    gen: u32,
+    rect: RECT,
+    bmp: ID2D1Bitmap1,
+}
+static OVERLAY_WALL: Global<Option<OverlayWall>> = Global::new(None);
+unsafe fn overlay_wall_bitmap(dc: &ID2D1DeviceContext) -> Option<(RECT, ID2D1Bitmap1)> {
+    let gen = ui::gpu_geracao();
+    let cache = OVERLAY_WALL.get();
+    let mut key = cache.as_ref().filter(|w| w.gen == gen).map_or(0, |w| w.key);
+    let (rect, maybe_px) = mesa::papel(&mut key)?;
+    if let Some((bw, bh, px)) = maybe_px {
+        if bw < 4 || bh < 4 || px.len() < (bw as usize).saturating_mul(bh as usize).saturating_mul(4) {
+            return None;
+        }
+        let props = D2D1_BITMAP_PROPERTIES1 {
+            pixelFormat: D2D1_PIXEL_FORMAT {
+                format: DXGI_FORMAT_B8G8R8A8_UNORM,
+                alphaMode: D2D1_ALPHA_MODE_PREMULTIPLIED,
+            },
+            dpiX: 96.0,
+            dpiY: 96.0,
+            bitmapOptions: D2D1_BITMAP_OPTIONS_NONE,
+            ..Default::default()
+        };
+        let bmp = dc
+            .CreateBitmap(D2D_SIZE_U { width: bw as u32, height: bh as u32 }, Some(px.as_ptr() as *const _), (bw * 4) as u32, &props)
+            .ok()?;
+        *cache = Some(OverlayWall { key, gen, rect, bmp: bmp.clone() });
+        return Some((rect, bmp));
+    }
+    cache.as_mut().filter(|w| w.gen == gen).map(|w| {
+        w.rect = rect;
+        (w.rect, w.bmp.clone())
+    })
+}
+#[allow(clippy::too_many_arguments)]
+unsafe fn draw_overlay_backdrop(
+    dc: &ID2D1DeviceContext,
+    wr: RECT,
+    wpx: i32,
+    hpx: i32,
+    sc: f32,
+    glass: bool,
+    tint: Cor,
+    dark: bool,
+    vidro_widgets: bool,
+) {
+    let style = backdrop::current();
+    let (wf, hf) = (wpx as f32, hpx as f32);
+    let rpx = if style.system1 { 0.0 } else { widget_radius() * sc };
+    if style.system1 {
+        if let Ok(br) = dc.CreateSolidColorBrush(&WHITE, None) {
+            dc.FillRectangle(&rf(0.0, 0.0, wf, hf), &br);
+        }
+        return;
+    }
+    if style.reduce || !glass {
+        let adj = backdrop::adjust_tint(tint);
+        if let Ok(br) = dc.CreateSolidColorBrush(&adj, None) {
+            dc.FillRoundedRectangle(&rr(rf(0.0, 0.0, wf, hf), rpx, rpx), &br);
+        }
+        return;
+    }
+    let mut drew_blur = false;
+    if let Some((wall_rect, wall_bmp)) = overlay_wall_bitmap(dc) {
+        if rects_overlap(wr, wall_rect) {
+            let sx = (wr.left - wall_rect.left) as f32;
+            let sy = (wr.top - wall_rect.top) as f32;
+            let img = (|| -> Result<ID2D1Image> {
+                let blur = dc.CreateEffect(&CLSID_D2D1GaussianBlur)?;
+                blur.SetInput(0, &wall_bmp, true);
+                let sigma = 16.0f32 * sc;
+                blur.SetValue(D2D1_GAUSSIANBLUR_PROP_STANDARD_DEVIATION.0 as u32, D2D1_PROPERTY_TYPE_FLOAT, &sigma.to_le_bytes())?;
+                blur.SetValue(D2D1_GAUSSIANBLUR_PROP_OPTIMIZATION.0 as u32, D2D1_PROPERTY_TYPE_ENUM, &(D2D1_GAUSSIANBLUR_OPTIMIZATION_BALANCED.0 as u32).to_le_bytes())?;
+                blur.SetValue(D2D1_GAUSSIANBLUR_PROP_BORDER_MODE.0 as u32, D2D1_PROPERTY_TYPE_ENUM, &(D2D1_BORDER_MODE_HARD.0 as u32).to_le_bytes())?;
+                if backdrop::liquid() {
+                    let sat = dc.CreateEffect(&CLSID_D2D1Saturation)?;
+                    sat.SetInput(0, &blur.GetOutput()?, true);
+                    sat.SetValue(D2D1_SATURATION_PROP_SATURATION.0 as u32, D2D1_PROPERTY_TYPE_FLOAT, &1.65f32.to_le_bytes())?;
+                    sat.GetOutput()
+                } else {
+                    blur.GetOutput()
+                }
+            })();
+            if let Ok(img) = img {
+                if let Ok(geo) = ui::d2d().CreateRoundedRectangleGeometry(&rr(rf(0.0, 0.0, wf, hf), rpx, rpx)) {
+                    let lp = D2D1_LAYER_PARAMETERS1 {
+                        contentBounds: rf(0.0, 0.0, wf, hf),
+                        geometricMask: std::mem::ManuallyDrop::new(Some(geo.into())),
+                        maskAntialiasMode: D2D1_ANTIALIAS_MODE_PER_PRIMITIVE,
+                        maskTransform: mat::ident(),
+                        opacity: 1.0,
+                        opacityBrush: std::mem::ManuallyDrop::new(None),
+                        layerOptions: D2D1_LAYER_OPTIONS1_NONE,
+                    };
+                    dc.PushLayer(&lp, None);
+                    drop(std::mem::ManuallyDrop::into_inner(lp.geometricMask));
+                    dc.DrawImage(&img, Some(&pt(0.0, 0.0)), Some(&rf(sx, sy, sx + wf, sy + hf)), D2D1_INTERPOLATION_MODE_LINEAR, D2D1_COMPOSITE_MODE_SOURCE_OVER);
+                    dc.PopLayer();
+                    drew_blur = true;
+                }
+            }
+        }
+    }
+    let mut adj = backdrop::adjust_tint(tint);
+    if !drew_blur {
+        adj.a = adj.a.max(if dark || vidro_widgets { 0.55 } else { 0.45 });
+    }
+    if let Ok(br) = dc.CreateSolidColorBrush(&adj, None) {
+        dc.FillRoundedRectangle(&rr(rf(0.0, 0.0, wf, hf), rpx, rpx), &br);
+    }
+}
+/// Renders visible desktop widgets overlapping `mon` into DirectComposition surfaces for the Show Desktop overlay,
+/// avoiding Windows.Graphics.Capture overhead on widget glass windows.
+pub(crate) fn overlay_surfaces(mon: RECT) -> Vec<(IDCompositionSurface, f32, f32)> {
+    let items: Vec<(Kind, bool, RECT, i32, i32, f32)> = {
+        let st = s();
+        st.w.iter()
+            .filter_map(|w| {
+                if !w.on || w.wnd.0.is_null() || !unsafe { IsWindowVisible(w.wnd).as_bool() } {
+                    return None;
+                }
+                let mut wr = RECT::default();
+                if unsafe { GetWindowRect(w.wnd, &mut wr) }.is_err() || !rects_overlap(wr, mon) {
+                    return None;
+                }
+                let (wpx, hpx) = (wr.right - wr.left, wr.bottom - wr.top);
+                if wpx < 4 || hpx < 4 {
+                    return None;
+                }
+                Some((w.kind, w.glass, wr, wpx, hpx, ui::scale(w.wnd)))
+            })
+            .collect()
+    };
+    if items.is_empty() {
+        return Vec::new();
+    }
+    let dark_mode = s().dark;
+    let est = ui::icon_style();
+    let reduce = backdrop::current().reduce;
+    let accent = ui::accent();
+    let weather_ok = wx().ok;
+    let mut out = Vec::with_capacity(items.len());
+    for (kind, glass, wr, wpx, hpx, sc) in items {
+        let (dark, vidro_widgets, tint) = overlay_widget_tint(kind, dark_mode, glass, weather_ok, &est, reduce, accent);
+        let surf = ui::comp_surface(wpx, hpx, &|dc| unsafe {
+            let mut base = Matrix3x2::default();
+            dc.GetTransform(&mut base);
+            if tint.a > 0.001 {
+                draw_overlay_backdrop(dc, wr, wpx, hpx, sc, glass, tint, dark, vidro_widgets);
+            }
+            dc.SetTransform(&mat::mul(&mat::scale(sc, sc, 0.0, 0.0), &base));
+            let _ = draw_widget_inner(dc, kind, wpx as f32 / sc, hpx as f32 / sc, glass, false);
+            dc.SetTransform(&base);
+        });
+        if let Some(surf) = surf {
+            out.push((surf, (wr.left - mon.left) as f32, (wr.top - mon.top) as f32));
+        }
+    }
+    out
+}
+/// Visible foreground widget windows (`ShellWidget`) overlapping `mon`, used by the DWM thumbnail fallback path.
+pub(crate) fn visible_windows_in(mon: RECT) -> Vec<HWND> {
+    let st = s();
+    st.w.iter()
+        .filter_map(|w| {
+            if !w.on || w.wnd.0.is_null() || !unsafe { IsWindowVisible(w.wnd).as_bool() } {
+                return None;
+            }
+            let mut wr = RECT::default();
+            if unsafe { GetWindowRect(w.wnd, &mut wr) }.is_err() || !rects_overlap(wr, mon) {
+                return None;
+            }
+            Some(w.wnd)
+        })
+        .collect()
 }
 /// Restores widgets above the desktop layer if the desktop window rose above them.
 pub(crate) fn ensure_above_desktop() {
@@ -3448,5 +3657,29 @@ mod testes {
         assert_eq!(a2[..6], [0.0; 6]);
         assert_eq!(s5, s9);
         assert_eq!(a5, a9);
+    }
+    #[test]
+    fn overlay_widget_overlap_and_tint_rules() {
+        let mon = RECT { left: 0, top: 0, right: 1920, bottom: 1080 };
+        assert!(rects_overlap(RECT { left: 1700, top: 40, right: 1870, bottom: 210 }, mon));
+        assert!(rects_overlap(RECT { left: -50, top: 40, right: 120, bottom: 210 }, mon));
+        assert!(!rects_overlap(RECT { left: 1920, top: 40, right: 2090, bottom: 210 }, mon));
+        assert!(!rects_overlap(RECT { left: 100, top: 1080, right: 270, bottom: 1250 }, mon));
+
+        let accent = c(0.2, 0.5, 0.9, 1.0);
+        // Opaque weather sky needs no backdrop tint unless transparent/tinted widget glass is enabled
+        let (_, vidro, tint) = overlay_widget_tint(Kind::Weather, true, true, true, "", false, accent);
+        assert!(!vidro);
+        assert_eq!(tint.a, 0.0);
+        let (dark, vidro, tint) = overlay_widget_tint(Kind::Weather, false, true, true, "transparente", false, accent);
+        assert!(dark && vidro);
+        assert!(tint.a > 0.2);
+        // Dark mode glass widgets keep dark backdrop tint; light mode Calendar uses opaque card
+        let (_, _, dark_cal) = overlay_widget_tint(Kind::Calendar, true, true, true, "", false, accent);
+        let (_, _, light_cal) = overlay_widget_tint(Kind::Calendar, false, true, true, "", false, accent);
+        let (_, _, light_clk) = overlay_widget_tint(Kind::Clock, false, true, true, "", false, accent);
+        assert!(dark_cal.a > 0.3);
+        assert_eq!(light_cal.a, 0.0);
+        assert!(light_clk.a > 0.2);
     }
 }
